@@ -150,6 +150,9 @@ def main():
         "%s %d 本" % (kind, len(items)) for kind, items in sorted(found.items())
     ))
 
+    pdf_page = ""
+    epub_page = ""
+
     # ---------------------------------------------------------------- PDF
     pdf = pick(
         found.get("pdf", []),
@@ -316,11 +319,41 @@ def main():
     status, _headers, _body = get("/asset" + query(book="not-a-book"))
     check("非法书号被拒绝", status == 404, "status=%s" % status)
 
+    # 所有前端资源都必须由本站提供，不能指向 CDN
     status, _headers, body = get("/static/vendor/pdf.min.js")
     check("静态 PDF.js 可加载", status == 200 and b"pdfjsLib" in body[:2000])
 
+    status, _headers, body = get("/static/vendor/pdf.worker.min.js")
+    check("静态 PDF.js worker 可加载",
+          status == 200 and len(body) > 500000, "len=%s" % len(body))
+
     status, _headers, body = get("/static/vendor/epub.min.js")
     check("静态 EPUB.js 可加载", status == 200 and b"ePub" in body[:500])
+
+    status, _headers, body = get("/static/vendor/jszip.min.js")
+    check("静态 JSZip 可加载", status == 200 and len(body) > 50000)
+
+    status, _headers, body = get("/static/vendor/cmaps/UniGB-UCS2-H.bcmap")
+    check("PDF 中文 CMap 可加载",
+          status == 200 and len(body) > 100, "len=%s" % len(body))
+
+    status, _headers, body = get("/static/vendor/standard_fonts/FoxitSerif.pfb")
+    check("PDF 标准字体可加载",
+          status == 200 and len(body) > 1000, "len=%s" % len(body))
+
+    status, _headers, body = get("/static/reader.js")
+    reader_js = text(body)
+    check("阅读器 JS 指向本地 worker",
+          "/static/vendor/pdf.worker.min.js" in reader_js)
+    check("阅读器 JS 不含外部地址",
+          "https://" not in reader_js and "http://" not in reader_js)
+
+    for label, page in (("首页", home), ("PDF 阅读页", pdf_page),
+                        ("EPUB 阅读页", epub_page)):
+        if not page:
+            continue
+        check("%s不引用外部资源" % label,
+              not re.search(r'(?:src|href)="https?://', page))
 
     status, _headers, _body = get("/no-such-page")
     check("未知页面返回 404", status == 404)

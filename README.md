@@ -24,7 +24,7 @@ app/web.py              HTTP 路由、页面、文件/Range、进度 API
 static/site.css         书架与目录页样式
 static/reader.css       阅读器样式
 static/reader.js        PDF.js / EPUB.js 阅读器逻辑
-static/vendor/          PDF.js、EPUB.js、JSZip、cmaps、标准字体
+static/vendor/          PDF.js、EPUB.js、JSZip、cmaps、标准字体（全部本地提供）
 samples/                本地测试用电子书
 deploy/                 systemd unit 与部署脚本
 tools/                  示例 PDF 生成、冒烟测试（自动从书库里挑书）
@@ -102,6 +102,21 @@ sudo systemctl restart web-reading
 访问：<http://192.168.1.99:8474/>
 
 ## 实现说明
+
+### 离线资源
+
+前端库全部放在 `static/vendor/`，由树莓派自己提供，页面里没有任何 CDN 链接：
+
+| 文件 | 用途 | 大小 |
+| --- | --- | --- |
+| `pdf.min.js` / `pdf.worker.min.js` | PDF.js 3.11.174 主程序与 worker | 约 1.4 MB |
+| `cmaps/`（169 个） | PDF 中日韩等 CID 字体映射，打开中文 PDF 时才会请求 | 约 1.1 MB |
+| `standard_fonts/`（16 个） | PDF 标准 14 字体替代品 | 约 0.8 MB |
+| `epub.min.js` | EPUB.js 0.3.93 | 约 0.2 MB |
+| `jszip.min.js` | EPUB.js 解压依赖 | 约 0.1 MB |
+
+所以只要能连上树莓派，即使这台机器完全不能上外网（或树莓派没连外网）也能正常阅读。
+`tools/smoke_test.py` 会逐个请求这些文件，并检查页面里没有 `src="http…"` 之类的外部引用。
 
 ### 阅读操作
 
