@@ -1,0 +1,16 @@
+[Unit]
+Description=Web reading site (PDF.js + EPUB.js)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/software/web_reading
+ExecStart=/usr/bin/python3 /home/pi/software/web_reading/run.py --config /home/pi/software/web_reading/config.json
+Restart=always
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

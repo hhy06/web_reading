@@ -1,0 +1,108 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Length 304 >>
+stream
+BT
+/F1 22 Tf
+1 0 0 1 64 770 Tm
+(Sample PDF - Page 1) Tj
+/F1 13 Tf
+0 -34 Td
+18 TL
+(This PDF is rendered by PDF.js in the browser.) Tj
+T*
+(Scroll down to read the next pages.) Tj
+T*
+() Tj
+T*
+(The left and right arrow keys also move between pages.) Tj
+T*
+(Reading progress is stored on the server.) Tj
+T*
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 4 0 R >>
+endobj
+6 0 obj
+<< /Length 293 >>
+stream
+BT
+/F1 22 Tf
+1 0 0 1 64 770 Tm
+(Sample PDF - Page 2) Tj
+/F1 13 Tf
+0 -34 Td
+18 TL
+(A continuous scrolling PDF viewer.) Tj
+T*
+() Tj
+T*
+(Pages are rendered lazily: only the pages near the) Tj
+T*
+(viewport are painted to canvas, which keeps memory) Tj
+T*
+(usage low even for large books.) Tj
+T*
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 6 0 R >>
+endobj
+8 0 obj
+<< /Length 295 >>
+stream
+BT
+/F1 22 Tf
+1 0 0 1 64 770 Tm
+(Sample PDF - Page 3) Tj
+/F1 13 Tf
+0 -34 Td
+18 TL
+(Responsive layout: the page width follows the screen.) Tj
+T*
+() Tj
+T*
+(On a phone the page fills the width; on a large) Tj
+T*
+(monitor it is capped so lines do not get too long.) Tj
+T*
+() Tj
+T*
+(The end.) Tj
+T*
+ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 8 0 R >>
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000133 00000 n 
+0000000230 00000 n 
+0000000585 00000 n 
+0000000711 00000 n 
+0000001055 00000 n 
+0000001181 00000 n 
+0000001527 00000 n 
+trailer
+<< /Size 10 /Root 1 0 R >>
+startxref
+1653
+%%EOF

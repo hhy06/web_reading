@@ -1,0 +1,133 @@
+# Web 阅读站（树莓派 8474）
+
+面向普通电脑 / 平板 / 手机浏览器的在线阅读服务：
+
+- 像文件管理器一样浏览书库，文件夹和文件按最近修改时间倒序排列
+- **PDF** 用 [PDF.js](https://mozilla.github.io/pdf.js/) 连续滚动阅读，按屏宽自适应，可点 `− / ＋` 缩放
+- **EPUB** 用 [EPUB.js](https://github.com/futurepress/epub.js/) 分页阅读，支持目录、字号调整、滑动翻页
+- **TXT / MOBI / AZW3** 在服务器上自动转成 EPUB 后交给 EPUB.js（TXT 用标准库生成，MOBI/AZW3 调用 calibre）
+- 阅读进度存在树莓派 SQLite 里：PDF 记页码，EPUB 记 CFI，换浏览器也会回到上次位置
+- 布局自适应，手机、平板、桌面都能用
+- 纯 Python 标准库，无 pip 依赖
+
+## 目录结构
+
+```
+run.py                  入口
+config.json             树莓派上的配置
+config.dev.json         本地开发配置（用 samples/）
+app/config.py           配置合并与校验
+app/library.py          目录浏览、排序、路径安全
+app/store.py            SQLite：书籍索引 + 阅读进度
+app/prepare.py          TXT -> EPUB、mobi/azw3 -> EPUB（calibre）
+app/web.py              HTTP 路由、页面、文件/Range、进度 API
+static/site.css         书架与目录页样式
+static/reader.css       阅读器样式
+static/reader.js        PDF.js / EPUB.js 阅读器逻辑
+static/vendor/          PDF.js、EPUB.js、JSZip、cmaps、标准字体
+samples/                本地测试用电子书
+deploy/                 systemd unit 与部署脚本
+tools/                  示例 PDF 生成、冒烟测试（自动从书库里挑书）
+```
+
+## 配置
+
+`config.json`：
+
+```json
+{
+  "server": { "host": "0.0.0.0", "port": 8474 },
+  "roots": [
+    { "name": "书库", "path": "/home/pi/Downloads/wsj" }
+  ],
+  "reader": {
+    "background": "#f3efe6",
+    "foreground": "#1b1b1b",
+    "epub_font_size": 100
+  },
+  "cache": {
+    "dir": "data/cache",
+    "ebook_convert": "ebook-convert",
+    "convert_timeout": 300
+  },
+  "progress": { "db": "data/progress.db", "recent_limit": 8 }
+}
+```
+
+- `roots[].path` 相对路径按 `config.json` 所在目录解析，不存在的目录会被忽略
+- `reader.epub_font_size` 是 EPUB 初始字号百分比（100 = 书里原来的字号）
+- TXT/MOBI/AZW3 转换结果缓存在 `data/cache/books/`，源文件大小或修改时间变化会自动重建
+- 修改 `reader` 配色或字号后重启服务生效
+
+## 本地开发
+
+```powershell
+cd D:\hhy\workbench\py\web_reading
+python run.py --config config.dev.json
+# 浏览器打开 http://127.0.0.1:8474/
+```
+
+冒烟测试（需要先启动上面的本地服务）：
+
+```powershell
+python tools\smoke_test.py http://127.0.0.1:8474
+```
+
+测试不写死书名，会自动浏览第一个书库，挑出能打开的 PDF / EPUB / TXT / MOBI 各一本；
+书库里没有的格式会显示 `skip`。
+
+## 部署到树莓派
+
+```powershell
+cd D:\hhy\workbench\py\web_reading
+powershell -ExecutionPolicy Bypass -File deploy\deploy.ps1
+```
+
+脚本会：
+
+1. 上传 `run.py`、`config.json`、`app/`、`static/`、`tools/` 到 `/home/pi/software/web_reading`
+2. 安装并启动 `/etc/systemd/system/web-reading.service`（`enabled` + `always` 重启）
+3. 保留远端已有的 `data/`（进度和转换缓存不会被覆盖）
+
+> 注意：部署会覆盖远端 `config.json`。如果直接在树莓派上改过书库，请先同步回本地仓库再部署。
+
+常用命令：
+
+```bash
+systemctl status web-reading
+journalctl -u web-reading -f
+sudo systemctl restart web-reading
+```
+
+访问：<http://192.168.1.99:8474/>
+
+## 实现说明
+
+### 阅读操作
+
+- 工具栏：上一页 / 下一页，PDF 可以直接输入页码；EPUB 显示百分比
+- PDF：`−` / `＋` 调整页面缩放（手机上看报纸 PDF 时很有用），缩放比例记在浏览器本地
+- EPUB：`目录` 打开侧栏跳章，`A−` / `A+` 调整字号；左右滑动或键盘方向键翻页
+- 手机竖屏时工具栏自动折成两行，PDF 页面按屏宽铺满
+
+### 阅读进度
+
+- `POST /api/progress` 接收 JSON：`{book, kind, page, total, percent, locator}`
+- PDF 的 `locator` 是页码；EPUB 的 `locator` 是 EPUB CFI
+- 阅读页在滚动/翻页后 700ms 防抖保存，离开页面时用 `keepalive` 补发
+
+### 文件访问与 Range
+
+`/asset?book=<id>` 和 `/epub?book=<id>` 支持 HTTP Range（206），PDF.js 只会按需下载 PDF 的片段。
+所有路径都会解析到真实路径并检查是否仍在配置的书库根目录内，符号链接不能指向书库外。
+
+### 格式支持
+
+| 格式 | 阅读方式 |
+| --- | --- |
+| PDF | PDF.js，连续滚动、按需渲染 |
+| EPUB | EPUB.js，分页、目录、字号 |
+| TXT | 服务器生成 EPUB（UTF-8 / GB18030 / UTF-16 自动识别） |
+| MOBI / AZW3 / AZW / PRC | calibre `ebook-convert` 转 EPUB（首次打开较慢） |
+
+扫描版 PDF 只能看到图片页，没有 OCR；DRM 加密的 EPUB 无法打开。
