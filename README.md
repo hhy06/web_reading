@@ -78,18 +78,39 @@ python tools\smoke_test.py http://127.0.0.1:8474
 
 ## 部署到树莓派
 
+前提：本机与树莓派都能通过 SSH 访问 GitHub 仓库 `git@github.com:hhy06/web_reading.git`。
+
+Windows 与树莓派部署目录共用 GitHub 的 `master` 分支，生产 `config.json` 也在版本控制中；`data/` 被 `.gitignore` 忽略，拉取不会覆盖阅读进度和转换缓存。
+
+在 Windows 修改后同步到树莓派：
+
 ```powershell
 cd D:\hhy\workbench\py\web_reading
+git add -A
+git commit -m "说明改动"
+git push origin master
+
+ssh pi@192.168.1.99 "cd /home/pi/software/web_reading && git pull --ff-only origin master && sudo systemctl restart web-reading"
+```
+
+也可以使用一键部署脚本（要求本地和树莓派工作区都已提交且干净）：
+
+```powershell
 powershell -ExecutionPolicy Bypass -File deploy\deploy.ps1
 ```
 
-脚本会：
+脚本会先推送 `master` 到 GitHub，再让树莓派 `git pull --ff-only`，安装 `deploy/web-reading.service`、`enable` 并重启 `web-reading`；不再使用 `scp` 覆盖文件。
 
-1. 上传 `run.py`、`config.json`、`app/`、`static/`、`tools/` 到 `/home/pi/software/web_reading`
-2. 安装并启动 `/etc/systemd/system/web-reading.service`（`enabled` + `always` 重启）
-3. 保留远端已有的 `data/`（进度和转换缓存不会被覆盖）
+在树莓派修改后同步回 Windows：
 
-> 注意：部署会覆盖远端 `config.json`。如果直接在树莓派上改过书库，请先同步回本地仓库再部署。
+```bash
+cd /home/pi/software/web_reading
+git add -A
+git commit -m "说明改动"
+git push origin master
+```
+
+然后在 Windows 执行 `git pull --ff-only origin master`。生产配置以 `config.json` 为准；本地开发用 `config.dev.json`，不要把开发配置推到 `config.json`。
 
 常用命令：
 
